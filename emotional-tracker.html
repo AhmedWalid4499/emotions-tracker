@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloom — Emotional Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blush:    #F7E8E8;
+    --rose:     #E8B4B8;
+    --mauve:    #C9A0C0;
+    --plum:     #8B6FA0;
+    --sage:     #A8C4A2;
+    --mist:     #D4E8E1;
+    --sky:      #C4D9E8;
+    --lavender: #D8D0F0;
+    --cream:    #FDF8F2;
+    --sand:     #F0E8DC;
+    --text:     #3D3040;
+    --muted:    #8A7890;
+    --border:   #E8DDE8;
+    --card:     #FFFBF8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Floating background orbs */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -120px; left: -120px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(200,160,192,0.18) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -80px; right: -80px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(164,200,230,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .logo-bloom {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .bloom-icon {
+    width: 36px; height: 36px;
+  }
+
+  .logo-bloom h1 {
+    font-family: 'Lora', serif;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--plum);
+  }
+
+  .tagline {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 300;
+    letter-spacing: 0.3px;
+  }
+
+  /* Date strip */
+  .date-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .date-pill {
+    background: var(--sand);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* Emotion mood selector */
+  .mood-section {
+    margin-bottom: 28px;
+  }
+
+  .section-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  .moods {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mood-btn {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 32px;
+    padding: 8px 18px;
+    font-size: 14px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 400;
+  }
+
+  .mood-btn:hover {
+    border-color: var(--mauve);
+    color: var(--plum);
+    background: var(--blush);
+    transform: translateY(-1px);
+  }
+
+  .mood-btn.active {
+    border-color: var(--mauve);
+    background: var(--lavender);
+    color: var(--plum);
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(139,111,160,0.15);
+  }
+
+  .mood-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Journal card */
+  .journal-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 30px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(139,111,160,0.06);
+    transition: box-shadow 0.3s;
+  }
+
+  .journal-card:focus-within {
+    box-shadow: 0 4px 32px rgba(139,111,160,0.12);
+    border-color: var(--mauve);
+  }
+
+  .entry-prompt {
+    font-family: 'Lora', serif;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--mauve);
+    margin-bottom: 16px;
+    display: block;
+    line-height: 1.5;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    border: none;
+    outline: none;
+    background: transparent;
+    resize: vertical;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.8;
+    font-weight: 300;
+  }
+
+  textarea::placeholder {
+    color: #C4BAC8;
+    font-style: italic;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .char-count {
+    font-size: 12px;
+    color: #C4BAC8;
+  }
+
+  /* Analyze button */
+  .btn-analyze {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, var(--plum) 0%, var(--mauve) 100%);
+    color: #fff;
+    border: none;
+    border-radius: 32px;
+    padding: 13px 30px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(139,111,160,0.3);
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .btn-analyze:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 22px rgba(139,111,160,0.4);
+  }
+
+  .btn-analyze:active {
+    transform: translateY(0);
+  }
+
+  .btn-analyze:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Pulse loader */
+  .pulse-loader {
+    display: none;
+    justify-content: center;
+    gap: 6px;
+    margin: 24px 0;
+    align-items: center;
+  }
+
+  .pulse-loader.visible {
+    display: flex;
+  }
+
+  .pulse-loader span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--mauve);
+    animation: pulse-dot 1.2s ease-in-out infinite;
+  }
+
+  .pulse-loader span:nth-child(2) { animation-delay: 0.2s; background: var(--rose); }
+  .pulse-loader span:nth-child(3) { animation-delay: 0.4s; background: var(--sage); }
+
+  @keyframes pulse-dot {
+    0%, 60%, 100% { transform: scale(1); opacity: 0.6; }
+    30% { transform: scale(1.5); opacity: 1; }
+  }
+
+  /* Analysis result card */
+  .analysis-result {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(139,111,160,0.06);
+    animation: fadeSlideUp 0.6s ease forwards;
+  }
+
+  .analysis-result.visible {
+    display: block;
+  }
+
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .analysis-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .analysis-header .sparkle {
+    font-size: 20px;
+  }
+
+  .analysis-header h3 {
+    font-family: 'Lora', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--plum);
+  }
+
+  .analysis-section {
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .analysis-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .analysis-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--mauve);
+    font-weight: 500;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .analysis-section-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--rose);
+    flex-shrink: 0;
+  }
+
+  .analysis-text {
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .needs-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .need-tag {
+    background: var(--blush);
+    border: 1px solid var(--rose);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--plum);
+    font-weight: 500;
+  }
+
+  .need-tag.sage { background: var(--mist); border-color: var(--sage); color: #3D6B55; }
+  .need-tag.sky  { background: var(--sky); border-color: #85AACC; color: #2D5A7A; }
+  .need-tag.lav  { background: var(--lavender); border-color: var(--mauve); color: var(--plum); }
+
+  /* Past entries */
+  .history-section {
+    margin-top: 40px;
+  }
+
+  .history-title {
+    font-family: 'Lora', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--plum);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .entry-log {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .log-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .log-item:hover {
+    border-color: var(--mauve);
+    box-shadow: 0 2px 12px rgba(139,111,160,0.1);
+    transform: translateX(3px);
+  }
+
+  .log-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  .log-meta {
+    flex: 1;
+  }
+
+  .log-date {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
+  }
+
+  .log-preview {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 300;
+    line-height: 1.5;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .log-mood-badge {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Error */
+  .error-msg {
+    background: #FFF0F0;
+    border: 1px solid #FFBABA;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: #8B3030;
+    display: none;
+    margin-bottom: 16px;
+  }
+
+  .error-msg.visible { display: block; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    margin-top: 48px;
+    font-size: 12px;
+    color: #C4BAC8;
+    letter-spacing: 0.5px;
+  }
+
+  /* Divider */
+  .soft-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 36px 0;
+  }
+
+  /* Rainbow pride accent */
+  .pride-accent {
+    display: flex;
+    gap: 3px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .pride-accent span {
+    height: 3px;
+    border-radius: 2px;
+    flex: 1;
+    max-width: 36px;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 560px) {
+    .page-wrapper { padding: 32px 16px 60px; }
+    .journal-card { padding: 20px 18px; }
+    .analysis-result { padding: 22px 18px; }
+    .moods { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-bloom">
+      <svg class="bloom-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="5" fill="#C9A0C0"/>
+        <ellipse cx="18" cy="8"  rx="4" ry="6" fill="#E8B4B8" opacity="0.75"/>
+        <ellipse cx="18" cy="28" rx="4" ry="6" fill="#D8D0F0" opacity="0.75"/>
+        <ellipse cx="8"  cy="18" rx="6" ry="4" fill="#A8C4A2" opacity="0.75"/>
+        <ellipse cx="28" cy="18" rx="6" ry="4" fill="#C4D9E8" opacity="0.75"/>
+        <ellipse cx="11" cy="11" rx="3.5" ry="5.5" fill="#F7E8E8" opacity="0.7" transform="rotate(-45 11 11)"/>
+        <ellipse cx="25" cy="11" rx="3.5" ry="5.5" fill="#D4E8E1" opacity="0.7" transform="rotate(45 25 11)"/>
+        <ellipse cx="11" cy="25" rx="3.5" ry="5.5" fill="#D8D0F0" opacity="0.7" transform="rotate(45 11 25)"/>
+        <ellipse cx="25" cy="25" rx="3.5" ry="5.5" fill="#F0E8DC" opacity="0.7" transform="rotate(-45 25 25)"/>
+      </svg>
+      <h1>bloom</h1>
+    </div>
+    <div class="pride-accent">
+      <span style="background:#E87070"></span>
+      <span style="background:#E8A870"></span>
+      <span style="background:#E8D870"></span>
+      <span style="background:#A8C4A2"></span>
+      <span style="background:#70A8E8"></span>
+      <span style="background:#9470C8"></span>
+      <span style="background:#D08080"></span>
+      <span style="background:#A080C0"></span>
+    </div>
+    <p class="tagline">a quiet space to understand your heart</p>
+  </header>
+
+  <!-- Date -->
+  <div class="date-strip">
+    <div class="date-pill" id="today-date"></div>
+  </div>
+
+  <!-- Mood selector -->
+  <div class="mood-section">
+    <span class="section-label">How are you arriving today?</span>
+    <div class="moods" id="mood-selector">
+      <button class="mood-btn" data-mood="tender" onclick="selectMood(this)"><span class="mood-dot" style="background:#E8B4B8"></span>tender</button>
+      <button class="mood-btn" data-mood="anxious" onclick="selectMood(this)"><span class="mood-dot" style="background:#F0C898"></span>anxious</button>
+      <button class="mood-btn" data-mood="heavy" onclick="selectMood(this)"><span class="mood-dot" style="background:#9090B0"></span>heavy</button>
+      <button class="mood-btn" data-mood="numb" onclick="selectMood(this)"><span class="mood-dot" style="background:#C0B8C8"></span>numb</button>
+      <button class="mood-btn" data-mood="hopeful" onclick="selectMood(this)"><span class="mood-dot" style="background:#A8C4A2"></span>hopeful</button>
+      <button class="mood-btn" data-mood="overwhelmed" onclick="selectMood(this)"><span class="mood-dot" style="background:#C4A0D8"></span>overwhelmed</button>
+      <button class="mood-btn" data-mood="grateful" onclick="selectMood(this)"><span class="mood-dot" style="background:#F0D8A0"></span>grateful</button>
+      <button class="mood-btn" data-mood="unsettled" onclick="selectMood(this)"><span class="mood-dot" style="background:#C4D9E8"></span>unsettled</button>
+    </div>
+  </div>
+
+  <!-- Journal card -->
+  <div class="journal-card">
+    <span class="entry-prompt" id="entry-prompt">What's been living in you today?</span>
+    <textarea id="journal-text" placeholder="Write freely — there is no right way to feel…" oninput="updateCount()"></textarea>
+    <div class="card-footer">
+      <span class="char-count" id="char-count">0 words</span>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- Analyze button -->
+  <button class="btn-analyze" id="analyze-btn" onclick="analyzeEntry()">
+    <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M9 1.5a7.5 7.5 0 100 15A7.5 7.5 0 009 1.5zM9 5v4l2.5 2.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Understand my emotions
+  </button>
+
+  <!-- Loading -->
+  <div class="pulse-loader" id="loader">
+    <span></span><span></span><span></span>
+  </div>
+
+  <!-- Analysis result -->
+  <div class="analysis-result" id="analysis-result"></div>
+
+  <div class="soft-divider"></div>
+
+  <!-- Past entries history -->
+  <div class="history-section" id="history-section" style="display:none">
+    <div class="history-title">
+      <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M9 1.5v3M9 13.5v3M1.5 9h3M13.5 9h3M3.7 3.7l2.1 2.1M12.2 12.2l2.1 2.1M3.7 14.3l2.1-2.1M12.2 5.8l2.1-2.1" stroke="#C9A0C0" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Recent entries
+    </div>
+    <div class="entry-log" id="entry-log"></div>
+  </div>
+
+  <footer>made with softness &nbsp;·&nbsp; bloom</footer>
+
+</div>
+
+<script>
+// --- State ---
+let selectedMood = '';
+let entries = [];
+
+// Prompts that rotate
+const prompts = [
+  "What's been living in you today?",
+  "What feelings have been visiting you?",
+  "What does your heart want to say right now?",
+  "What has this day asked of you?",
+  "Where do you feel the most weight today?",
+  "What would you tell a kind friend about today?",
+];
+
+// Mood colors for tags
+const moodColors = {
+  tender: {bg:'#FDF0F2', border:'#E8B4B8', text:'#8B4A52'},
+  anxious: {bg:'#FDF5EC', border:'#F0C898', text:'#7A5020'},
+  heavy:   {bg:'#EEEEF4', border:'#9090B0', text:'#3A3A5A'},
+  numb:    {bg:'#F4F0F6', border:'#C0B8C8', text:'#5A5068'},
+  hopeful: {bg:'#EEF6EC', border:'#A8C4A2', text:'#3A6030'},
+  overwhelmed:{bg:'#F6F0FA', border:'#C4A0D8', text:'#5A3870'},
+  grateful:{bg:'#FDF8EA', border:'#F0D8A0', text:'#7A6020'},
+  unsettled:{bg:'#EEF4FA', border:'#C4D9E8', text:'#2A5070'},
+};
+
+// Date
+function formatDate(d) {
+  return d.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+document.getElementById('today-date').textContent = formatDate(new Date());
+
+// Random prompt
+document.getElementById('entry-prompt').textContent = prompts[Math.floor(Math.random() * prompts.length)];
+
+// Mood selection
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedMood = btn.dataset.mood;
+}
+
+// Word count
+function updateCount() {
+  const text = document.getElementById('journal-text').value.trim();
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  document.getElementById('char-count').textContent = words + (words === 1 ? ' word' : ' words');
+}
+
+// Main analysis
+async function analyzeEntry() {
+  const text = document.getElementById('journal-text').value.trim();
+  const errorEl = document.getElementById('error-msg');
+  const resultEl = document.getElementById('analysis-result');
+  const loader = document.getElementById('loader');
+  const btn = document.getElementById('analyze-btn');
+
+  errorEl.classList.remove('visible');
+  resultEl.classList.remove('visible');
+
+  if (text.length < 20) {
+    errorEl.textContent = 'Please write a little more — even a few sentences help bloom understand you better.';
+    errorEl.classList.add('visible');
+    return;
+  }
+
+  btn.disabled = true;
+  loader.classList.add('visible');
+
+  const moodContext = selectedMood ? `The person has described their current mood as: "${selectedMood}".` : '';
+
+  const systemPrompt = `You are a warm, gentle emotional support companion. You analyze journal entries and help people understand their emotional state. You write with softness, clarity, and deep care. You are inclusive and welcoming to people of all identities — including LGBTQ+ people. Never be clinical or cold. Write as if speaking to someone you genuinely care about.
+
+Return ONLY a JSON object with this exact structure (no markdown, no code blocks, just raw JSON):
+{
+  "emotionalSummary": "A 2-3 sentence warm, empathetic summary of what emotions are present in the entry",
+  "coreFeeling": "One concise phrase naming the dominant emotional experience (e.g. 'quiet grief wrapped in hope')",
+  "whatYouNeed": ["need 1", "need 2", "need 3"],
+  "needExplanation": "2-3 sentences explaining why these needs make sense given what was shared",
+  "gentleInvitation": "A single warm, poetic sentence — a gentle invitation for them to be kind to themselves today"
+}`;
+
+  const userMsg = `Here is someone's journal entry:\n\n"${text}"\n\n${moodContext}\n\nPlease analyze this entry and provide an emotional understanding.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+
+    const data = await response.json();
+    const rawText = data.content?.map(b => b.text || '').join('') || '';
+
+    let parsed;
+    try {
+      const clean = rawText.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      throw new Error('Could not parse response');
+    }
+
+    renderResult(parsed, text);
+
+    // Save to history
+    entries.unshift({
+      date: new Date(),
+      mood: selectedMood,
+      text: text,
+      coreFeeling: parsed.coreFeeling,
+    });
+    renderHistory();
+
+  } catch (err) {
+    errorEl.textContent = 'Something went gently wrong. Please try again in a moment.';
+    errorEl.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    loader.classList.remove('visible');
+  }
+}
+
+// Render analysis
+function renderResult(data, originalText) {
+  const el = document.getElementById('analysis-result');
+
+  const needTagClasses = ['', 'sage', 'sky', 'lav'];
+  const needTagsHtml = (data.whatYouNeed || []).map((n, i) =>
+    `<span class="need-tag ${needTagClasses[i % 4]}">${n}</span>`
+  ).join('');
+
+  el.innerHTML = `
+    <div class="analysis-header">
+      <span class="sparkle">✦</span>
+      <h3>What I'm sensing in you</h3>
+    </div>
+
+    <div class="analysis-section">
+      <div class="analysis-section-title">the emotional landscape</div>
+      <p class="analysis-text">${data.emotionalSummary || ''}</p>
+    </div>
+
+    <div class="analysis-section">
+      <div class="analysis-section-title">at the core</div>
+      <p class="analysis-text" style="font-family:'Lora',serif;font-style:italic;font-size:17px;color:var(--plum)">"${data.coreFeeling || ''}"</p>
+    </div>
+
+    <div class="analysis-section">
+      <div class="analysis-section-title">what you may need right now</div>
+      <div class="needs-tags">${needTagsHtml}</div>
+      <p class="analysis-text" style="margin-top:12px">${data.needExplanation || ''}</p>
+    </div>
+
+    <div class="analysis-section">
+      <div class="analysis-section-title">a gentle reminder</div>
+      <p class="analysis-text" style="font-family:'Lora',serif;font-style:italic;font-size:15px;color:var(--mauve)">${data.gentleInvitation || ''}</p>
+    </div>
+  `;
+
+  el.classList.add('visible');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// History
+function renderHistory() {
+  const section = document.getElementById('history-section');
+  const log = document.getElementById('entry-log');
+  section.style.display = entries.length ? 'block' : 'none';
+
+  log.innerHTML = entries.slice(0, 5).map(e => {
+    const mc = moodColors[e.mood] || moodColors.tender;
+    const moodBadge = e.mood
+      ? `<span class="log-mood-badge" style="background:${mc.bg};border:1px solid ${mc.border};color:${mc.text}">${e.mood}</span>`
+      : '';
+    return `
+      <div class="log-item">
+        <span class="log-dot" style="background:${e.mood ? moodColors[e.mood]?.border : '#E8B4B8'}">&nbsp;</span>
+        <div class="log-meta">
+          <div class="log-date">${formatDate(e.date)}</div>
+          <div class="log-preview">${e.text}</div>
+          ${e.coreFeeling ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;font-style:italic">"${e.coreFeeling}"</div>` : ''}
+        </div>
+        ${moodBadge}
+      </div>
+    `;
+  }).join('');
+}
+</script>
+</body>
+</html>
